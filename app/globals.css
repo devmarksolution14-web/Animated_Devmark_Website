@@ -454,6 +454,8 @@ body { color: #f1f1ed; background: #080808; }
 .portfolio-showcase .portfolio-grid { align-items:stretch; grid-auto-rows:auto; }
 .portfolio-showcase .project,.portfolio-showcase .project:hover,.portfolio-showcase .project:focus-visible { align-self:stretch; margin:0; }
 @media(hover:hover) and (pointer:fine) { .portfolio-showcase .project:hover { transform:none; } }
+/* iOS WebKit only: a stretched grid item whose children are all absolutely positioned ignores aspect-ratio and collapses to 0px tall. Start-aligned, it sizes from aspect-ratio (same result as Chrome). */
+@supports (-webkit-touch-callout:none) { .portfolio-showcase .project,.portfolio-showcase .project:hover,.portfolio-showcase .project:focus-visible { align-self:start; } }
 
 /* Mobile: flatten 3D layering — preserve-3d + translateZ inside overflow:hidden glitches in iOS Safari. */
 @media(max-width:800px) {

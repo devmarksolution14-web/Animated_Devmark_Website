@@ -7,6 +7,7 @@ import GlobalScene from "@/components/layout/GlobalScene";
 import Preloader from "@/components/layout/Preloader";
 import SmoothScroll from "@/components/layout/SmoothScroll";
 import SmoothCursor from "@/components/ui/SmoothCursor";
+import ChatWidget from "@/components/chat/ChatWidget";
 import { SITE } from "@/constants/site";
 
 export const metadata: Metadata = {
@@ -36,6 +37,7 @@ export default function RootLayout({
         <Navbar />
         {children}
         <Footer />
+        <ChatWidget />
       </body>
     </html>
   );

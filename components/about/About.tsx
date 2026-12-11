@@ -1,108 +1,144 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import Container from "@/components/ui/Container";
-import SectionTitle from "@/components/ui/SectionTitle";
-import { BadgeCheck, Bolt, Rocket, ShieldCheck } from "lucide-react";
+import { Fragment, useEffect, useRef } from "react";
+import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-const benefits = [
-  { value: "1-on-1", label: "Direct access to your developer", icon: Bolt },
-  { value: "Fast", label: "Lightning-fast load speeds", icon: Rocket },
-  { value: "Clean", label: "Modern, maintainable code", icon: ShieldCheck },
-  { value: "100%", label: "Satisfaction Guarantee", icon: BadgeCheck },
-];
+const STATEMENT = "We unite strategy, design, and engineering to turn ambitious ideas into distinctive digital products that move businesses forward.";
 
 export default function About() {
   const sectionRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     const section = sectionRef.current;
-    if (!section || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const core = section?.querySelector<HTMLElement>(".growth-core");
+    if (!section || !core || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     gsap.registerPlugin(ScrollTrigger);
+
+    // Engine loops run only while the section is on screen.
+    const loops: gsap.core.Tween[] = [];
+    let visible = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      loops.forEach((loop) => (visible ? loop.resume() : loop.pause()));
+    });
+    observer.observe(section);
+
     const media = gsap.matchMedia();
-    const cleanup: Array<() => void> = [];
     const context = gsap.context(() => {
-      const cards = gsap.utils.toArray<HTMLElement>(".stat");
-
+      // Panel slide-up (tablet/desktop): the hero stays pinned while this section
+      // scrolls up over it, and the hero fades back as it is covered.
       media.add("(min-width: 801px)", () => {
-        gsap.from(".about-heading > *", { y: 32, opacity: 0, duration: .9, stagger: .12, ease: "power4.out", scrollTrigger: { trigger: section, start: "top 75%", once: true } });
-        gsap.from(".about-story > *", { y: 26, opacity: 0, duration: .8, stagger: .1, ease: "power3.out", scrollTrigger: { trigger: ".about-story", start: "top 82%", once: true } });
-        gsap.from(cards, { y: 36, opacity: 0, duration: .8, stagger: .1, ease: "power3.out", scrollTrigger: { trigger: ".stats", start: "top 85%", once: true } });
-
-        cards.forEach((card) => {
-          const rotateX = gsap.quickTo(card, "rotationX", { duration: .5, ease: "power3.out" });
-          const rotateY = gsap.quickTo(card, "rotationY", { duration: .5, ease: "power3.out" });
-          const moveTo = gsap.quickTo(card, "y", { duration: .5, ease: "power3.out" });
-          const move = (event: PointerEvent) => {
-            const box = card.getBoundingClientRect();
-            const x = (event.clientX - box.left) / box.width;
-            const y = (event.clientY - box.top) / box.height;
-            rotateY((x - .5) * 6); rotateX((y - .5) * -6); moveTo(-3);
-          };
-          const leave = () => { rotateX(0); rotateY(0); moveTo(0); };
-          card.addEventListener("pointermove", move);
-          card.addEventListener("pointerleave", leave);
-          cleanup.push(() => { card.removeEventListener("pointermove", move); card.removeEventListener("pointerleave", leave); });
+        const hero = document.querySelector<HTMLElement>(".growth-hero");
+        if (!hero) return;
+        ScrollTrigger.create({ trigger: hero, start: "top top", end: "bottom top", pin: true, pinSpacing: false });
+        gsap.to(hero, {
+          opacity: 0, scale: 0.94, ease: "none",
+          scrollTrigger: { trigger: section, start: "top bottom", end: "top 30%", scrub: true },
         });
       });
 
-      // Phones: each card simply rises in from below as it scrolls into view (plays once).
-      media.add("(max-width: 800px)", () => {
-        gsap.set(cards, { y: 40, autoAlpha: 0, force3D: true });
-        ScrollTrigger.batch(cards, {
-          start: "top 92%",
-          once: true,
-          onEnter: (batch) => gsap.to(batch, { y: 0, autoAlpha: 1, duration: 0.7, stagger: 0.12, ease: "power3.out", overwrite: true, clearProps: "transform,willChange" }),
-        });
+      // Statement: each word rises out of its own mask, in reading order, tied to scroll.
+      gsap.from(".about-ed__w", {
+        yPercent: 110, ease: "none", stagger: 0.12,
+        scrollTrigger: { trigger: ".about-ed__statement", start: "top 88%", end: "top 38%", scrub: 0.6 },
       });
+      gsap.from(".about-ed__lead, .about-ed__aside", {
+        y: 28, opacity: 0, duration: 0.9, stagger: 0.12, ease: "power3.out",
+        scrollTrigger: { trigger: ".about-ed__intro", start: "top 82%", once: true },
+      });
+      gsap.from(".growth-core", {
+        scale: 0.72, opacity: 0, rotation: -18, duration: 1.1, ease: "power4.out",
+        scrollTrigger: { trigger: ".growth-reactor", start: "top 80%", once: true },
+      });
+      loops.push(
+        gsap.to(".orbit-a", { rotation: 360, duration: 18, repeat: -1, ease: "none" }),
+        gsap.to(".orbit-b", { rotation: -360, duration: 26, repeat: -1, ease: "none" }),
+        gsap.to(".growth-center", { scale: 1.06, repeat: -1, yoyo: true, duration: 2.1, ease: "sine.inOut" }),
+        gsap.to(".signal-bar i", { scaleX: 0.35, transformOrigin: "left", repeat: -1, yoyo: true, duration: 1.1, stagger: { each: 0.12, from: "random" } }),
+      );
+      if (!visible) loops.forEach((loop) => loop.pause());
     }, section);
 
-    return () => { cleanup.forEach((remove) => remove()); media.revert(); context.revert(); };
+    // Mouse parallax on the engine.
+    const reactor = section.querySelector<HTMLElement>(".growth-reactor")!;
+    const xTo = gsap.quickTo(core, "x", { duration: 0.7, ease: "power3.out" });
+    const yTo = gsap.quickTo(core, "y", { duration: 0.7, ease: "power3.out" });
+    const rotateTo = gsap.quickTo(core, "rotation", { duration: 0.9, ease: "power3.out" });
+    const move = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      const box = reactor.getBoundingClientRect();
+      const x = event.clientX - box.left - box.width / 2;
+      const y = event.clientY - box.top - box.height / 2;
+      xTo(x * 0.035); yTo(y * 0.04); rotateTo(x * 0.004);
+    };
+    const reset = () => { xTo(0); yTo(0); rotateTo(0); };
+
+    // Keep the orbit labels upright by cancelling the ring + core rotation.
+    const nodes = gsap.utils.toArray<HTMLElement>(".orbit-node", core);
+    const keepUpright = () => {
+      if (!visible) return;
+      const coreRotation = Number(gsap.getProperty(core, "rotation"));
+      nodes.forEach((node) => {
+        const orbitRotation = Number(gsap.getProperty(node.parentElement!, "rotation"));
+        gsap.set(node, { rotation: -(coreRotation + orbitRotation) });
+      });
+    };
+    gsap.ticker.add(keepUpright);
+
+    reactor.addEventListener("pointermove", move);
+    reactor.addEventListener("pointerleave", reset);
+    return () => {
+      observer.disconnect();
+      gsap.ticker.remove(keepUpright);
+      reactor.removeEventListener("pointermove", move);
+      reactor.removeEventListener("pointerleave", reset);
+      media.revert();
+      context.revert();
+      gsap.set([core, ...nodes], { clearProps: "transform" });
+    };
   }, []);
 
   return (
-    <section ref={sectionRef} id="about" className="section section--white about-section">
-      <Container>
-        <SectionTitle
-          eyebrow="About Us"
-          title="Web Design And Digital Growth For Ambitious Brands."
-          description="A Kathmandu-based studio combining web design, branding, and development to create fast digital experiences built for measurable growth."
-          align="center"
-          className="about-heading"
-        />
+    <section ref={sectionRef} id="about" className="section section--white about-ed">
+      <div className="wide">
+        <h2 className="about-ed__statement" aria-label={STATEMENT}>
+          {STATEMENT.split(" ").map((word, index) => (
+            <Fragment key={index}>
+              <span className="about-ed__mask" aria-hidden="true"><span className="about-ed__w">{word}</span></span>{" "}
+            </Fragment>
+          ))}
+        </h2>
 
-        <div className="about-content">
-          <article className="about-story">
-            <span className="about-story__index">01 / Our approach</span>
-            <h3>Built with intent.</h3>
-            <p>
-              We unite strategy, design, and engineering to turn ambitious ideas
-              into distinctive digital products that move businesses forward.
-            </p>
-            <div className="about-story__footer">
-              <span>Strategy</span><i /><span>Design</span><i /><span>Engineering</span>
+        <div className="about-ed__intro">
+          <p className="about-ed__lead">
+            DevMark is a Kathmandu-based studio combining web design, branding, and
+            development to create fast digital experiences built for measurable growth.
+          </p>
+
+          <div className="about-ed__aside">
+            <div className="about-ed__card">
+              <Image src="/logo/Short_Dark_logo.png" alt="DevMark IT Studio" width={84} height={78} className="about-ed__card-logo" />
             </div>
-          </article>
-
-          <div className="stats">
-            {benefits.map((benefit, index) => {
-              const Icon = benefit.icon;
-              return (
-              <div key={benefit.label} className="stat">
-                <span className="stat__icon" aria-hidden="true"><Icon size={22} strokeWidth={2.2} /></span>
-                <small className="stat__index">0{index + 1}</small>
-                <strong>{benefit.value}</strong>
-                <i className="stat__dash" aria-hidden="true" />
-                <span className="stat__label">{benefit.label}</span>
-              </div>
-              );
-            })}
+            <p className="about-ed__words">
+              <span>Strategy. Design.</span>
+              <span>Engineering.</span>
+            </p>
           </div>
         </div>
-      </Container>
+
+        <div className="growth-reactor" aria-label="DevMark growth engine">
+          <div className="growth-core">
+            <div className="orbit orbit-a"><span className="orbit-node node-web">WEB</span><span className="orbit-dot dot-one" /></div>
+            <div className="orbit orbit-b"><span className="orbit-node node-ai">AI</span><span className="orbit-node node-brand">BRAND</span><span className="orbit-dot dot-two" /></div>
+            <div className="growth-center"><small>DEVMARK</small><strong>GROWTH</strong><span>ENGINE / 01</span></div>
+            <div className="core-line horizontal" /><div className="core-line vertical" />
+          </div>
+          <div className="reactor-caption"><span>LIVE SYSTEM</span><div className="signal-bar"><i /><i /><i /><i /><i /></div><b>98.7%</b></div>
+        </div>
+      </div>
     </section>
   );
 }
